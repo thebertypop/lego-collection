@@ -245,14 +245,14 @@ export function App() {
       {/* Barre supérieure */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xs border-b border-zinc-200 dark:border-zinc-800">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-18 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
             <button
               type="button"
               onClick={() => {
                 setActiveTab('collection');
                 setSelectedCategoryId('ALL');
               }}
-              className="flex items-center gap-2 sm:gap-3.5 text-left group min-w-0"
+              className="flex items-center text-left group shrink-0"
             >
               <BrandLogo
                 alt="BRICKbyBRICK"
@@ -261,14 +261,14 @@ export function App() {
               />
             </button>
 
-            <div className="min-w-0">
+            <div className="min-w-0 flex flex-col justify-center">
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab('collection');
                   setSelectedCategoryId('ALL');
                 }}
-                className="font-extrabold text-base sm:text-xl tracking-tight block leading-tight text-zinc-900 dark:text-zinc-100 truncate text-left"
+                className="font-extrabold text-base sm:text-xl tracking-tight leading-none text-zinc-900 dark:text-zinc-100 truncate text-left"
               >
                 BRICKbyBRICK
               </button>
@@ -277,21 +277,21 @@ export function App() {
                 type="button"
                 onClick={() => setIsProfileModalOpen(true)}
                 title="Modifier mon pseudo et ma photo de profil"
-                className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 hover:text-[#FE5000] font-semibold truncate mt-0.5 transition-colors"
+                className="inline-flex items-center gap-2 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 hover:text-[#FE5000] font-semibold truncate mt-1.5 transition-colors w-fit"
               >
                 {profile?.avatar_url && (
                   <span
                     style={{ backgroundColor: profile.avatar_bg_color || '#FE5000' }}
-                    className="w-4 h-4 rounded-full inline-flex items-center justify-center overflow-hidden shrink-0"
+                    className="w-5 h-5 rounded-full inline-flex items-end justify-center overflow-hidden ring-1 ring-white/25 shadow-2xs shrink-0"
                   >
                     <img
                       src={profile.avatar_url}
                       alt=""
-                      className="w-full h-full object-contain p-0.5"
+                      className="w-full h-full object-contain object-bottom px-0.5 pt-0.5"
                     />
                   </span>
                 )}
-                <span className="truncate">
+                <span className="leading-none truncate">
                   {profile?.username ? `@${profile.username}` : user.email}
                 </span>
               </button>

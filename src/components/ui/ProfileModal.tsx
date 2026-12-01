@@ -40,7 +40,7 @@ const BG_COLOR_PRESETS = [
 ];
 
 const RAINBOW_WHEEL_BG =
-  'conic-gradient(from 0deg, #ff0000 0deg, #ff8800 50deg, #ffff00 90deg, #00ff00 135deg, #00ffff 185deg, #0055ff 235deg, #8800ff 280deg, #ff00aa 325deg, #ff0000 360deg)';
+  'conic-gradient(from 0deg, #ff0000 0deg, #ff7a00 52deg, #ffd500 95deg, #22c55e 142deg, #06b6d4 190deg, #2563eb 238deg, #9333ea 285deg, #ec4899 328deg, #ff0000 360deg)';
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   isOpen,
@@ -135,7 +135,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const showMainAvatarImg = Boolean(avatarUrlInput) && !failedUrls[avatarUrlInput];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 overflow-y-auto">
       <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 w-full max-w-md p-6 shadow-2xl space-y-5 my-auto">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -147,28 +147,30 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Aperçu PP rond avec fond coloré + puce "+" pour ouvrir le panel de choix */}
+        {/* PP ronde intégrée + puce "+" */}
         <div className="flex flex-col items-center gap-3">
           <div className="relative">
             <div
               style={{ backgroundColor: bgColorInput }}
-              className="w-24 h-24 rounded-full border-2 border-zinc-200 dark:border-zinc-700 shadow-[inset_0_-10px_20px_rgba(0,0,0,0.25),0_8px_20px_rgba(0,0,0,0.35)] flex items-center justify-center overflow-hidden transition-colors"
+              className="w-24 h-24 rounded-full ring-2 ring-white/25 dark:ring-white/20 shadow-[inset_0_-10px_18px_rgba(0,0,0,0.28),0_8px_22px_rgba(0,0,0,0.4)] flex items-end justify-center overflow-hidden transition-colors"
             >
               {showMainAvatarImg ? (
                 <img
                   src={avatarUrlInput}
                   alt="Photo de profil"
                   onError={() => markImageFailed(avatarUrlInput)}
-                  className="w-full h-full object-contain p-2 translate-y-1.5 scale-105 drop-shadow-[0_4px_6px_rgba(0,0,0,0.35)]"
+                  className="w-full h-full object-contain object-bottom px-2 pt-2.5 pb-1 scale-105 drop-shadow-[0_4px_6px_rgba(0,0,0,0.35)]"
                 />
               ) : (
-                <User className="w-10 h-10 text-white" />
+                <div className="w-full h-full flex items-center justify-center">
+                  <User className="w-10 h-10 text-white" />
+                </div>
               )}
             </div>
 
@@ -183,7 +185,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </button>
           </div>
 
-          <div className="text-center">
+          <div className="text-center space-y-0.5">
             <p className="text-sm font-extrabold text-zinc-900 dark:text-zinc-100">
               {usernameInput.trim() ? `@${usernameInput.trim()}` : '@pseudo'}
             </p>
@@ -193,9 +195,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
         </div>
 
-        {/* Panel de choix de PP en 9 cercles (8 PNG transparents + 9e cercle "+" URL) */}
+        {/* Panel de sélection : 9 cercles identiques (8 PP + 1 URL) */}
         {isPickerOpen && (
-          <div className="p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/70 space-y-3.5">
+          <div className="p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/75 space-y-3.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
                 Choisir une PP (PNG transparent)
@@ -220,20 +222,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     onClick={() => handleSelectPreset(preset.src)}
                     style={{ backgroundColor: bgColorInput }}
                     title={preset.label}
-                    className={`w-20 h-20 rounded-full flex items-center justify-center overflow-hidden shadow-[inset_0_-8px_16px_rgba(0,0,0,0.24),0_4px_12px_rgba(0,0,0,0.25)] transition-all ${
+                    className={`w-20 h-20 rounded-full flex items-end justify-center overflow-hidden shadow-[inset_0_-8px_15px_rgba(0,0,0,0.26),0_4px_12px_rgba(0,0,0,0.28)] transition-all ${
                       isSelected
                         ? 'ring-2 ring-white ring-offset-2 ring-offset-zinc-50 dark:ring-offset-zinc-950 scale-105'
-                        : 'ring-1 ring-white/15 opacity-90 hover:opacity-100 hover:scale-105'
+                        : 'ring-1 ring-white/20 opacity-90 hover:opacity-100 hover:scale-105'
                     }`}
                   >
                     {hasFailed ? (
-                      <span className="text-[11px] font-bold text-white">{preset.label}</span>
+                      <span className="w-full h-full flex items-center justify-center text-[11px] font-bold text-white">
+                        {preset.label}
+                      </span>
                     ) : (
                       <img
                         src={preset.src}
                         alt={preset.label}
                         onError={() => markImageFailed(preset.src)}
-                        className="w-full h-full object-contain p-1.5 translate-y-1.5 scale-105 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]"
+                        className="w-full h-full object-contain object-bottom px-1.5 pt-2 pb-1 scale-105 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]"
                       />
                     )}
                   </button>
@@ -280,7 +284,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
         )}
 
-        {/* Choix de la couleur d'arrière-plan */}
+        {/* Palette d'arrière-plan + pastille arc-en-ciel sans centre blanc */}
         <div className="space-y-2.5">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
             <Palette className="w-3.5 h-3.5 text-[#FE5000]" />
@@ -297,24 +301,23 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   onClick={() => setBgColorInput(hex)}
                   style={{ backgroundColor: hex }}
                   aria-label={`Couleur ${hex}`}
-                  className={`w-7 h-7 rounded-full shadow-sm shadow-black/35 transition-all ${
+                  className={`w-7 h-7 rounded-full shadow-[0_2px_6px_rgba(0,0,0,0.45)] transition-all ${
                     active
                       ? 'ring-2 ring-white ring-offset-2 ring-offset-white dark:ring-offset-zinc-900 scale-110'
-                      : 'ring-1 ring-black/15 dark:ring-white/25 opacity-90 hover:opacity-100 hover:scale-105'
+                      : 'ring-1 ring-white/25 opacity-90 hover:opacity-100 hover:scale-105'
                   }`}
                 />
               );
             })}
 
-            {/* Dernière pastille : roue arc-en-ciel sans centre blanc + sélecteur perso */}
             <label
               title="Couleur personnalisée"
               aria-label="Couleur personnalisée"
               style={{ backgroundImage: RAINBOW_WHEEL_BG }}
-              className={`relative w-7 h-7 rounded-full shadow-sm shadow-black/35 cursor-pointer overflow-hidden transition-all ${
+              className={`relative w-7 h-7 rounded-full shadow-[0_2px_6px_rgba(0,0,0,0.45)] cursor-pointer overflow-hidden transition-all ${
                 isCustomColorActive
                   ? 'ring-2 ring-white ring-offset-2 ring-offset-white dark:ring-offset-zinc-900 scale-110'
-                  : 'ring-1 ring-black/15 dark:ring-white/25 opacity-95 hover:opacity-100 hover:scale-105'
+                  : 'ring-1 ring-white/25 opacity-95 hover:opacity-100 hover:scale-105'
               }`}
             >
               <input
@@ -327,7 +330,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
         </div>
 
-        {/* Info cooldown pseudo 30 jours */}
+        {/* Cooldown pseudo 30 jours */}
         <div className="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 text-xs flex items-start gap-2.5">
           <Clock className="w-4 h-4 text-[#FE5000] shrink-0 mt-0.5" />
           <div>
@@ -378,18 +381,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-1">
+          <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
             >
               Fermer
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-xl bg-[#FE5000] hover:bg-[#e04600] text-white text-xs font-bold disabled:opacity-50"
+              className="px-4 py-2 rounded-xl bg-[#FE5000] hover:bg-[#e04600] text-white text-xs font-bold disabled:opacity-50 transition-colors"
             >
               {saving ? 'Enregistrement...' : 'Enregistrer'}
             </button>
