@@ -153,19 +153,19 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </button>
         </div>
 
-        {/* Aperçu PP avec fond coloré + puce "+" pour ouvrir le panel de choix */}
+        {/* Aperçu PP rond avec fond coloré + puce "+" pour ouvrir le panel de choix */}
         <div className="flex flex-col items-center gap-3">
           <div className="relative">
             <div
               style={{ backgroundColor: bgColorInput }}
-              className="w-24 h-24 rounded-full border-2 border-zinc-200 dark:border-zinc-700 flex items-center justify-center overflow-hidden shadow-md transition-colors"
+              className="w-24 h-24 rounded-full border-2 border-zinc-200 dark:border-zinc-700 shadow-[inset_0_-10px_20px_rgba(0,0,0,0.25),0_8px_20px_rgba(0,0,0,0.35)] flex items-center justify-center overflow-hidden transition-colors"
             >
               {showMainAvatarImg ? (
                 <img
                   src={avatarUrlInput}
                   alt="Photo de profil"
                   onError={() => markImageFailed(avatarUrlInput)}
-                  className="w-full h-full object-contain p-1.5"
+                  className="w-full h-full object-contain p-2 translate-y-1.5 scale-105 drop-shadow-[0_4px_6px_rgba(0,0,0,0.35)]"
                 />
               ) : (
                 <User className="w-10 h-10 text-white" />
@@ -193,9 +193,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
         </div>
 
-        {/* Panel de choix de PP (8 PNG transparents + 9e case "+" URL) */}
+        {/* Panel de choix de PP en 9 cercles (8 PNG transparents + 9e cercle "+" URL) */}
         {isPickerOpen && (
-          <div className="p-3.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/70 space-y-3">
+          <div className="p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/70 space-y-3.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
                 Choisir une PP (PNG transparent)
@@ -209,7 +209,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-3 place-items-center py-1">
               {PRESET_AVATARS.map((preset) => {
                 const isSelected = avatarUrlInput === preset.src && !showCustomUrlField;
                 const hasFailed = Boolean(failedUrls[preset.src]);
@@ -220,10 +220,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     onClick={() => handleSelectPreset(preset.src)}
                     style={{ backgroundColor: bgColorInput }}
                     title={preset.label}
-                    className={`h-16 rounded-xl flex items-center justify-center p-2 border-2 transition-all ${
+                    className={`w-20 h-20 rounded-full flex items-center justify-center overflow-hidden shadow-[inset_0_-8px_16px_rgba(0,0,0,0.24),0_4px_12px_rgba(0,0,0,0.25)] transition-all ${
                       isSelected
-                        ? 'border-white ring-2 ring-[#FE5000] scale-[1.02]'
-                        : 'border-transparent opacity-90 hover:opacity-100'
+                        ? 'ring-2 ring-white ring-offset-2 ring-offset-zinc-50 dark:ring-offset-zinc-950 scale-105'
+                        : 'ring-1 ring-white/15 opacity-90 hover:opacity-100 hover:scale-105'
                     }`}
                   >
                     {hasFailed ? (
@@ -233,21 +233,21 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                         src={preset.src}
                         alt={preset.label}
                         onError={() => markImageFailed(preset.src)}
-                        className="w-full h-full object-contain"
+                        className="w-full h-full object-contain p-1.5 translate-y-1.5 scale-105 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]"
                       />
                     )}
                   </button>
                 );
               })}
 
-              {/* 9e case : "+" pour ajouter une PP depuis une URL */}
+              {/* 9e cercle : "+" pour ajouter une PP depuis une URL */}
               <button
                 type="button"
                 onClick={handleOpenCustomUrlSlot}
                 title="Ajouter une PP depuis une URL"
-                className={`h-16 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-1 transition-colors ${
+                className={`w-20 h-20 rounded-full border-2 border-dashed flex flex-col items-center justify-center gap-0.5 transition-all hover:scale-105 ${
                   showCustomUrlField
-                    ? 'border-[#FE5000] bg-[#FE5000]/10 text-[#FE5000]'
+                    ? 'border-[#FE5000] bg-[#FE5000]/15 text-[#FE5000]'
                     : 'border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-[#FE5000]'
                 }`}
               >
