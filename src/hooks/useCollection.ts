@@ -85,15 +85,18 @@ export function useCollection(userId: string | undefined) {
         })
         .eq('id', item.id);
 
-      if (!err) {
-        setItems((prev) =>
-          prev.map((row) =>
-            row.id === item.id
-              ? { ...row, status: nextStatus, sold_at: null }
-              : row
-          )
-        );
+      if (err) {
+        setError(err.message || 'Impossible de modifier le statut.');
+        return;
       }
+
+      setItems((prev) =>
+        prev.map((row) =>
+          row.id === item.id
+            ? { ...row, status: nextStatus, sold_at: null }
+            : row
+        )
+      );
     },
     []
   );
@@ -122,23 +125,26 @@ export function useCollection(userId: string | undefined) {
         .update(updates)
         .eq('id', item.id);
 
-      if (!err) {
-        setItems((prev) =>
-          prev.map((row) =>
-            row.id === item.id
-              ? {
-                  ...row,
-                  status: nextStatus,
-                  sold_at: updates.sold_at,
-                  sale_price:
-                    updates.sale_price !== undefined
-                      ? updates.sale_price
-                      : row.sale_price,
-                }
-              : row
-          )
-        );
+      if (err) {
+        setError(err.message || 'Impossible de mettre à jour le statut.');
+        return;
       }
+
+      setItems((prev) =>
+        prev.map((row) =>
+          row.id === item.id
+            ? {
+                ...row,
+                status: nextStatus,
+                sold_at: updates.sold_at,
+                sale_price:
+                  updates.sale_price !== undefined
+                    ? updates.sale_price
+                    : row.sale_price,
+              }
+            : row
+        )
+      );
     },
     []
   );
@@ -149,32 +155,43 @@ export function useCollection(userId: string | undefined) {
       options?: { purchasePrice?: number | null; isGift?: boolean; notes?: string | null }
     ) => {
       if (!userId) return;
+      setError(null);
+
+      const payload: Record<string, any> = {
+        user_id: userId,
+        set_id: sourceItem.set_id,
+        category_id: sourceItem.category_id,
+        status: 'FOR_SALE',
+        condition: sourceItem.condition ?? null,
+        purchase_price:
+          options?.purchasePrice !== undefined
+            ? options.purchasePrice
+            : sourceItem.purchase_price,
+        purchase_date: sourceItem.purchase_date,
+        is_gift: options?.isGift !== undefined ? options.isGift : Boolean(sourceItem.is_gift),
+        notes:
+          options?.notes !== undefined
+            ? options.notes
+            : sourceItem.notes
+            ? `${sourceItem.notes} (Exemplaire en vente)`
+            : 'Exemplaire en vente (doublon)',
+        missing_items: Array.isArray(sourceItem.missing_items) ? sourceItem.missing_items : [],
+      };
+
       const { data: inserted, error: err } = await supabase
         .from('user_collection')
-        .insert({
-          user_id: userId,
-          set_id: sourceItem.set_id,
-          category_id: sourceItem.category_id,
-          status: 'FOR_SALE',
-          condition: sourceItem.condition ?? 'NEW_SEALED',
-          purchase_price:
-            options?.purchasePrice !== undefined
-              ? options.purchasePrice
-              : sourceItem.purchase_price,
-          purchase_date: sourceItem.purchase_date,
-          is_gift: options?.isGift !== undefined ? options.isGift : sourceItem.is_gift,
-          notes:
-            options?.notes !== undefined
-              ? options.notes
-              : sourceItem.notes
-              ? `${sourceItem.notes} (Exemplaire en vente)`
-              : 'Exemplaire en vente (doublon)',
-          missing_items: sourceItem.missing_items ?? null,
-        })
+        .insert(payload)
         .select('*, sets(*), categories(*)')
         .single();
 
-      if (!err && inserted) {
+      if (err) {
+        setError(
+          `Impossible de créer le doublon en vente : ${err.message}`
+        );
+        return;
+      }
+
+      if (inserted) {
         setItems((prev) => [inserted as UserCollectionItem, ...prev]);
       }
     },
@@ -187,9 +204,12 @@ export function useCollection(userId: string | undefined) {
       .delete()
       .eq('id', itemId);
 
-    if (!err) {
-      setItems((prev) => prev.filter((row) => row.id !== itemId));
+    if (err) {
+      setError(err.message || 'Impossible de supprimer ce set.');
+      return;
     }
+
+    setItems((prev) => prev.filter((row) => row.id !== itemId));
   }, []);
 
   const createCategory = useCallback(
@@ -304,8 +324,11 @@ export function useCollection(userId: string | undefined) {
       } else if (row.status === 'SOLD') {
         soldCount += 1;
         soldCostDeducted += itemCost;
-        if (row.sale_price !== null && row.sale_price !== undefined) {
-          soldRecoveredAmount += Number(row.sale_price) || 0;
+        if (!row.is_gift && row.sale_price !== null && row.sale_price !== undefined) {
+          const parsedSale = Number(row.sale_price);
+          if (!Number.isNaN(parsedSale)) {
+            soldRecoveredAmount += Math.max(0, parsedSale);
+          }
         }
       } else if (row.status === 'WISHLIST') {
         wishlistCount += 1;
@@ -314,7 +337,7 @@ export function useCollection(userId: string | undefined) {
       }
     }
 
-    const totalSpent = Math.max(0, Number((grossSpent - soldCostDeducted).toFixed(2)));
+    const totalSpent = Math.max(0, Number((grossSpent - soldRecoveredAmount).toFixed(2)));
 
     return {
       ownedCount,

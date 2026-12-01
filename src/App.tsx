@@ -335,7 +335,7 @@ export function App() {
         </section>
 
         {/* Statistiques principales */}
-        <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-3 sm:gap-3.5">
+        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
           {[
             {
               label: 'Sets possédés',
@@ -381,12 +381,16 @@ export function App() {
           ].map((stat) => (
             <div
               key={stat.label}
-              className="bg-white dark:bg-zinc-900 p-3.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-2xs"
+              className="bg-white dark:bg-zinc-900 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-2xs"
             >
-              <p className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400 truncate">
+              <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                 {stat.label}
               </p>
-              <p className={`text-lg sm:text-xl font-extrabold mt-1 ${stat.accent}`}>{stat.value}</p>
+              <p
+                className={`text-xl sm:text-2xl font-extrabold mt-1 whitespace-nowrap ${stat.accent}`}
+              >
+                {stat.value}
+              </p>
             </div>
           ))}
         </section>
