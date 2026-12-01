@@ -20,16 +20,13 @@ interface ProfileModalProps {
   onUpdateProfile: (payload: UpdateProfilePayload) => Promise<{ error: Error | null }>;
 }
 
-const PRESET_AVATARS = [
-  { id: 'pp-1', label: 'PP 1', src: '/avatars/pp-1.png' },
-  { id: 'pp-2', label: 'PP 2', src: '/avatars/pp-2.png' },
-  { id: 'pp-3', label: 'PP 3', src: '/avatars/pp-3.png' },
-  { id: 'pp-4', label: 'PP 4', src: '/avatars/pp-4.png' },
-  { id: 'pp-5', label: 'PP 5', src: '/avatars/pp-5.png' },
-  { id: 'pp-6', label: 'PP 6', src: '/avatars/pp-6.png' },
-  { id: 'pp-7', label: 'PP 7', src: '/avatars/pp-7.png' },
-  { id: 'pp-8', label: 'PP 8', src: '/avatars/pp-8.png' },
-];
+const BASE_PATH = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/');
+
+const PRESET_AVATARS = [1, 2, 3, 4, 5, 6, 7, 8].map((num) => ({
+  id: `pp-${num}`,
+  label: `PP ${num}`,
+  src: `${BASE_PATH}avatars/pp-${num}.png`,
+}));
 
 const BG_COLOR_PRESETS = [
   '#FE5000',
@@ -58,6 +55,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [showCustomUrlField, setShowCustomUrlField] = useState(false);
   const [bgColorInput, setBgColorInput] = useState<string>('#FE5000');
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
 
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -80,6 +78,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       );
       setBgColorInput(profile?.avatar_bg_color || '#FE5000');
       setIsPickerOpen(false);
+      setFailedUrls({});
       setErrorMsg(null);
       setSuccessMsg(null);
     }
@@ -105,6 +104,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     }
   };
 
+  const markImageFailed = (src: string) => {
+    setFailedUrls((prev) => ({ ...prev, [src]: true }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -128,6 +131,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       setSuccessMsg('Profil enregistré !');
     }
   };
+
+  const showMainAvatarImg = Boolean(avatarUrlInput) && !failedUrls[avatarUrlInput];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
@@ -155,10 +160,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               style={{ backgroundColor: bgColorInput }}
               className="w-24 h-24 rounded-full border-2 border-zinc-200 dark:border-zinc-700 flex items-center justify-center overflow-hidden shadow-md transition-colors"
             >
-              {avatarUrlInput ? (
+              {showMainAvatarImg ? (
                 <img
                   src={avatarUrlInput}
                   alt="Photo de profil"
+                  onError={() => markImageFailed(avatarUrlInput)}
                   className="w-full h-full object-contain p-1.5"
                 />
               ) : (
@@ -206,6 +212,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <div className="grid grid-cols-3 gap-2">
               {PRESET_AVATARS.map((preset) => {
                 const isSelected = avatarUrlInput === preset.src && !showCustomUrlField;
+                const hasFailed = Boolean(failedUrls[preset.src]);
                 return (
                   <button
                     key={preset.id}
@@ -219,11 +226,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                         : 'border-transparent opacity-90 hover:opacity-100'
                     }`}
                   >
-                    <img
-                      src={preset.src}
-                      alt={preset.label}
-                      className="w-full h-full object-contain"
-                    />
+                    {hasFailed ? (
+                      <span className="text-[11px] font-bold text-white">{preset.label}</span>
+                    ) : (
+                      <img
+                        src={preset.src}
+                        alt={preset.label}
+                        onError={() => markImageFailed(preset.src)}
+                        className="w-full h-full object-contain"
+                      />
+                    )}
                   </button>
                 );
               })}
