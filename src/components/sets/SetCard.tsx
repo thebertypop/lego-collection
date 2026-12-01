@@ -126,12 +126,11 @@ export const SetCard: React.FC<SetCardProps> = ({
       : null;
 
   const handleMarkAsSold = () => {
-    const defaultVal =
-      hasSalePrice
-        ? String(item.sale_price)
-        : hasPurchasePrice
-        ? String(item.purchase_price)
-        : '';
+    const defaultVal = hasSalePrice
+      ? String(item.sale_price)
+      : hasPurchasePrice
+      ? String(item.purchase_price)
+      : '';
     const rawSale = window.prompt(
       'Prix de vente (€) (sera soustrait du total dépensé pour inclure le bénéfice) :',
       defaultVal
@@ -175,6 +174,21 @@ export const SetCard: React.FC<SetCardProps> = ({
             Retiré
           </span>
         )}
+
+        {onDuplicateForSale && status !== 'SOLD' && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDuplicateForSale(item);
+            }}
+            title="Garder cet exemplaire et créer un double À vendre"
+            className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold shadow-sm transition-colors"
+          >
+            <CopyPlus className="w-3.5 h-3.5 shrink-0" />
+            <span className="whitespace-nowrap">+ Double</span>
+          </button>
+        )}
       </div>
 
       {/* Corps de la carte */}
@@ -194,7 +208,7 @@ export const SetCard: React.FC<SetCardProps> = ({
             )}
 
             <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-bold shrink-0 ${statusStyle.badgeClass}`}
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-bold shrink-0 whitespace-nowrap ${statusStyle.badgeClass}`}
             >
               {statusStyle.label}
             </span>
@@ -280,7 +294,7 @@ export const SetCard: React.FC<SetCardProps> = ({
           </div>
         </div>
 
-        {/* Boutons de statut complets + doublon vente + barre Contenu / Comparer en bas */}
+        {/* Boutons de statut complets + barre Contenu / Comparer en bas */}
         <div
           onClick={(e) => e.stopPropagation()}
           className="pt-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2"
@@ -289,7 +303,7 @@ export const SetCard: React.FC<SetCardProps> = ({
             <button
               type="button"
               onClick={() => onToggleOwned(item)}
-              className={`flex-1 min-w-[88px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+              className={`flex-1 min-w-[88px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
                 isOwned
                   ? STATUS_CONFIG.OWNED.activeBtnClass
                   : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-emerald-500'
@@ -302,7 +316,7 @@ export const SetCard: React.FC<SetCardProps> = ({
             <button
               type="button"
               onClick={() => onChangeStatus(item, 'WISHLIST')}
-              className={`flex-1 min-w-[88px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+              className={`flex-1 min-w-[88px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
                 status === 'WISHLIST'
                   ? STATUS_CONFIG.WISHLIST.activeBtnClass
                   : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-amber-500'
@@ -315,7 +329,7 @@ export const SetCard: React.FC<SetCardProps> = ({
             <button
               type="button"
               onClick={() => onChangeStatus(item, 'TO_BUY')}
-              className={`flex-1 min-w-[88px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+              className={`flex-1 min-w-[88px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
                 status === 'TO_BUY'
                   ? STATUS_CONFIG.TO_BUY.activeBtnClass
                   : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-sky-500'
@@ -326,11 +340,11 @@ export const SetCard: React.FC<SetCardProps> = ({
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={() => onChangeStatus(item, 'FOR_SALE')}
-              className={`flex-1 min-w-[84px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
                 status === 'FOR_SALE'
                   ? STATUS_CONFIG.FOR_SALE.activeBtnClass
                   : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-purple-500'
@@ -343,7 +357,7 @@ export const SetCard: React.FC<SetCardProps> = ({
             <button
               type="button"
               onClick={handleMarkAsSold}
-              className={`flex-1 min-w-[84px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
                 status === 'SOLD'
                   ? STATUS_CONFIG.SOLD.activeBtnClass
                   : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-zinc-500'
@@ -352,25 +366,13 @@ export const SetCard: React.FC<SetCardProps> = ({
               <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
               <span>Vendu</span>
             </button>
-
-            {onDuplicateForSale && status !== 'SOLD' && (
-              <button
-                type="button"
-                onClick={() => onDuplicateForSale(item)}
-                title="Garder cet exemplaire et créer un double À vendre"
-                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-purple-300 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-950/80 text-xs font-semibold transition-colors shrink-0"
-              >
-                <CopyPlus className="w-3.5 h-3.5 shrink-0" />
-                <span>+ Double</span>
-              </button>
-            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+          <div className="grid grid-cols-2 gap-1.5 pt-1">
             <button
               type="button"
               onClick={() => onOpenContent(item)}
-              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+              className={`relative inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${
                 missingTotalQty > 0
                   ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300'
                   : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-[#FE5000] hover:text-[#FE5000]'
@@ -379,7 +381,7 @@ export const SetCard: React.FC<SetCardProps> = ({
               <Layers className="w-3.5 h-3.5 shrink-0" />
               <span>Contenu</span>
               {missingTotalQty > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-red-600 text-white text-[10px] font-bold">
+                <span className="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold leading-none shadow-xs">
                   -{missingTotalQty}
                 </span>
               )}
@@ -388,7 +390,7 @@ export const SetCard: React.FC<SetCardProps> = ({
             <button
               type="button"
               onClick={() => onOpenCompare(item)}
-              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-[#FE5000] hover:text-[#FE5000] text-xs font-semibold transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-[#FE5000] hover:text-[#FE5000] text-xs font-semibold whitespace-nowrap transition-colors"
             >
               <Euro className="w-3.5 h-3.5 shrink-0" />
               <span>Comparer</span>
