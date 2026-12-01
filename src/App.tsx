@@ -282,12 +282,12 @@ export function App() {
                 {profile?.avatar_url && (
                   <span
                     style={{ backgroundColor: profile.avatar_bg_color || '#FE5000' }}
-                    className="w-5 h-5 rounded-full inline-flex items-end justify-center overflow-hidden ring-1 ring-white/25 shadow-2xs shrink-0"
+                    className="w-6 h-6 sm:w-7 sm:h-7 rounded-full inline-flex items-end justify-center overflow-hidden ring-1 ring-white/25 shadow-2xs shrink-0"
                   >
                     <img
                       src={profile.avatar_url}
                       alt=""
-                      className="w-full h-full object-contain object-bottom px-0.5 pt-0.5"
+                      className="w-full h-full object-contain object-bottom px-0.5 pt-0.5 scale-115 translate-y-0.5"
                     />
                   </span>
                 )}
