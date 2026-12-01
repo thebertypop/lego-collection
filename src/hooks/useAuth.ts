@@ -20,6 +20,12 @@ export function getUsernameCooldownInfo(profile: UserProfile | null) {
   return { canChange, nextAllowedDate, daysRemaining };
 }
 
+export interface UpdateProfilePayload {
+  username: string;
+  avatarUrl: string | null;
+  avatarBgColor: string;
+}
+
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -39,7 +45,6 @@ export function useAuth() {
       return;
     }
 
-    // Secours si un compte existant n'a pas encore de ligne dans profiles
     const metaUsername =
       typeof currentUser.user_metadata?.username === 'string'
         ? currentUser.user_metadata.username.trim()
@@ -61,6 +66,7 @@ export function useAuth() {
             fallbackUsername.length >= 3
               ? fallbackUsername
               : `brick_${currentUser.id.slice(0, 6)}`,
+          avatar_bg_color: '#FE5000',
           username_changed_at: currentUser.created_at || new Date().toISOString(),
         },
         { onConflict: 'id', ignoreDuplicates: true }
@@ -185,13 +191,13 @@ export function useAuth() {
     []
   );
 
-  const updateUsername = useCallback(
-    async (newUsername: string) => {
+  const updateProfile = useCallback(
+    async ({ username, avatarUrl, avatarBgColor }: UpdateProfilePayload) => {
       if (!user) {
         return { error: new Error('Utilisateur non connecté.') };
       }
 
-      const cleanUsername = newUsername.trim();
+      const cleanUsername = username.trim();
       if (!USERNAME_REGEX.test(cleanUsername)) {
         return {
           error: new Error(
@@ -200,35 +206,43 @@ export function useAuth() {
         };
       }
 
-      if (profile && profile.username.toLowerCase() === cleanUsername.toLowerCase()) {
-        return { error: null };
+      const isUsernameChanging =
+        !profile || profile.username.toLowerCase() !== cleanUsername.toLowerCase();
+
+      if (isUsernameChanging) {
+        const { canChange, nextAllowedDate } = getUsernameCooldownInfo(profile);
+        if (!canChange && nextAllowedDate) {
+          return {
+            error: new Error(
+              `Vous pourrez modifier votre pseudo à partir du ${nextAllowedDate.toLocaleDateString(
+                'fr-FR'
+              )}.`
+            ),
+          };
+        }
+
+        const { data: conflict } = await supabase
+          .from('profiles')
+          .select('id')
+          .ilike('username', cleanUsername)
+          .neq('id', user.id)
+          .maybeSingle();
+
+        if (conflict) {
+          return { error: new Error('Ce pseudo est déjà pris.') };
+        }
       }
 
-      const { canChange, nextAllowedDate } = getUsernameCooldownInfo(profile);
-      if (!canChange && nextAllowedDate) {
-        return {
-          error: new Error(
-            `Vous pourrez modifier votre pseudo à partir du ${nextAllowedDate.toLocaleDateString(
-              'fr-FR'
-            )}.`
-          ),
-        };
-      }
-
-      const { data: conflict } = await supabase
-        .from('profiles')
-        .select('id')
-        .ilike('username', cleanUsername)
-        .neq('id', user.id)
-        .maybeSingle();
-
-      if (conflict) {
-        return { error: new Error('Ce pseudo est déjà pris.') };
-      }
+      const cleanAvatarUrl = avatarUrl?.trim() || null;
+      const cleanBgColor = avatarBgColor || '#FE5000';
 
       const { data: updated, error } = await supabase
         .from('profiles')
-        .update({ username: cleanUsername })
+        .update({
+          username: cleanUsername,
+          avatar_url: cleanAvatarUrl,
+          avatar_bg_color: cleanBgColor,
+        })
         .eq('id', user.id)
         .select('*')
         .single();
@@ -241,9 +255,11 @@ export function useAuth() {
         setProfile(updated as UserProfile);
       }
 
-      await supabase.auth.updateUser({
-        data: { username: cleanUsername },
-      });
+      if (isUsernameChanging) {
+        await supabase.auth.updateUser({
+          data: { username: cleanUsername },
+        });
+      }
 
       return { error: null };
     },
@@ -267,7 +283,7 @@ export function useAuth() {
     clearPasswordRecovery,
     signInWithIdentifier,
     signUpWithUsername,
-    updateUsername,
+    updateProfile,
     refreshProfile: () => (user ? ensureAndLoadProfile(user) : Promise.resolve()),
     signOut,
   };

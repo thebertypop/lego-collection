@@ -123,6 +123,8 @@ export interface SetPriceHistoryPoint {
 export interface UserProfile {
   id: string;
   username: string;
+  avatar_url?: string | null;
+  avatar_bg_color?: string | null;
   username_changed_at: string;
   created_at: string;
   updated_at: string;

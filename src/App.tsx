@@ -13,7 +13,6 @@ import {
   BarChart3,
   ChevronDown,
   Check,
-  User,
 } from 'lucide-react';
 import { useAuth } from './hooks/useAuth';
 import { useCollection } from './hooks/useCollection';
@@ -39,7 +38,7 @@ export function App() {
     loading: authLoading,
     isPasswordRecovery,
     clearPasswordRecovery,
-    updateUsername,
+    updateProfile,
     signOut,
   } = useAuth();
 
@@ -246,44 +245,60 @@ export function App() {
       {/* Barre supérieure */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xs border-b border-zinc-200 dark:border-zinc-800">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-18 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('collection');
-              setSelectedCategoryId('ALL');
-            }}
-            className="flex items-center gap-2 sm:gap-3.5 text-left group min-w-0"
-          >
-            <BrandLogo
-              alt="BRICKbyBRICK"
-              darkMode={darkMode}
-              className="h-11 sm:h-16 w-auto object-contain shrink-0 group-hover:scale-105 transition-transform"
-            />
-            <div className="min-w-0">
-              <span className="font-extrabold text-base sm:text-xl tracking-tight block leading-tight text-zinc-900 dark:text-zinc-100 truncate">
-                BRICKbyBRICK
-              </span>
-              <span className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 truncate block">
-                {profile?.username ? `@${profile.username} · ` : ''}
-                {user.email}
-              </span>
-            </div>
-          </button>
-
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
             <button
               type="button"
-              onClick={() => setIsProfileModalOpen(true)}
-              title="Mon profil et pseudo"
-              aria-label="Mon profil et pseudo"
-              className="inline-flex items-center justify-center gap-1.5 p-2.5 sm:px-3 sm:py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-[#FE5000] text-xs font-semibold text-zinc-800 dark:text-zinc-100 transition-colors"
+              onClick={() => {
+                setActiveTab('collection');
+                setSelectedCategoryId('ALL');
+              }}
+              className="flex items-center gap-2 sm:gap-3.5 text-left group min-w-0"
             >
-              <User className="w-4 h-4 text-[#FE5000]" />
-              <span className="hidden md:inline">
-                {profile?.username ? `@${profile.username}` : 'Profil'}
-              </span>
+              <BrandLogo
+                alt="BRICKbyBRICK"
+                darkMode={darkMode}
+                className="h-11 sm:h-16 w-auto object-contain shrink-0 group-hover:scale-105 transition-transform"
+              />
             </button>
 
+            <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('collection');
+                  setSelectedCategoryId('ALL');
+                }}
+                className="font-extrabold text-base sm:text-xl tracking-tight block leading-tight text-zinc-900 dark:text-zinc-100 truncate text-left"
+              >
+                BRICKbyBRICK
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsProfileModalOpen(true)}
+                title="Modifier mon pseudo et ma photo de profil"
+                className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 hover:text-[#FE5000] font-semibold truncate mt-0.5 transition-colors"
+              >
+                {profile?.avatar_url && (
+                  <span
+                    style={{ backgroundColor: profile.avatar_bg_color || '#FE5000' }}
+                    className="w-4 h-4 rounded-full inline-flex items-center justify-center overflow-hidden shrink-0"
+                  >
+                    <img
+                      src={profile.avatar_url}
+                      alt=""
+                      className="w-full h-full object-contain p-0.5"
+                    />
+                  </span>
+                )}
+                <span className="truncate">
+                  {profile?.username ? `@${profile.username}` : user.email}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={openCreateCategory}
@@ -917,7 +932,7 @@ export function App() {
         email={user.email}
         profile={profile}
         onClose={() => setIsProfileModalOpen(false)}
-        onUpdateUsername={updateUsername}
+        onUpdateProfile={updateProfile}
       />
 
       <ResetPasswordModal
