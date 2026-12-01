@@ -277,21 +277,21 @@ export function App() {
                 type="button"
                 onClick={() => setIsProfileModalOpen(true)}
                 title="Modifier mon pseudo et ma photo de profil"
-                className="inline-flex items-center gap-2 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 hover:text-[#FE5000] font-semibold truncate mt-1.5 transition-colors w-fit"
+                className="inline-flex items-center gap-2 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 hover:text-[#FE5000] font-semibold mt-1.5 transition-colors shrink-0"
               >
                 {profile?.avatar_url && (
                   <span
                     style={{ backgroundColor: profile.avatar_bg_color || '#FE5000' }}
-                    className="w-6 h-6 sm:w-7 sm:h-7 rounded-full inline-flex items-center justify-center ring-1 ring-white/25 shadow-2xs shrink-0"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center overflow-hidden ring-1 ring-white/25 shadow-xs shrink-0"
                   >
                     <img
                       src={profile.avatar_url}
                       alt=""
-                      className="w-full h-full object-contain p-0.5"
+                      className="w-full h-full object-cover object-top block"
                     />
                   </span>
                 )}
-                <span className="leading-none truncate">
+                <span className="leading-none whitespace-nowrap">
                   {profile?.username ? `@${profile.username}` : user.email}
                 </span>
               </button>
