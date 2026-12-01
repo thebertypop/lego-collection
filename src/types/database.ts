@@ -1,4 +1,4 @@
-export type SetStatus = 'OWNED' | 'WISHLIST' | 'TO_BUY';
+export type SetStatus = 'OWNED' | 'WISHLIST' | 'TO_BUY' | 'FOR_SALE' | 'SOLD';
 
 export type SetCondition =
   | 'NEW_SEALED'
@@ -73,6 +73,8 @@ export interface UserCollectionItem {
   previous_status: SetStatus | null;
   purchase_price: number | null;
   purchase_date: string | null;
+  sale_price?: number | null;
+  sold_at?: string | null;
   condition: SetCondition | null;
   is_gift?: boolean;
   gift_from?: string | null;

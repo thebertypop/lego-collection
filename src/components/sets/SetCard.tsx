@@ -8,6 +8,9 @@ import {
   Sparkles,
   ShoppingCart,
   Gift,
+  Tag,
+  BadgeCheck,
+  CopyPlus,
 } from 'lucide-react';
 import type { SetStatus, UserCollectionItem } from '../../types/database';
 
@@ -15,9 +18,14 @@ interface SetCardProps {
   item: UserCollectionItem;
   onSelectSet: (item: UserCollectionItem) => void;
   onToggleOwned: (item: UserCollectionItem) => void;
-  onChangeStatus: (item: UserCollectionItem, newStatus: SetStatus) => void;
+  onChangeStatus: (
+    item: UserCollectionItem,
+    newStatus: SetStatus,
+    options?: { salePrice?: number | null }
+  ) => void;
   onOpenContent: (item: UserCollectionItem) => void;
   onOpenCompare: (item: UserCollectionItem) => void;
+  onDuplicateForSale?: (item: UserCollectionItem) => void;
 }
 
 const STATUS_CONFIG: Record<
@@ -53,6 +61,22 @@ const STATUS_CONFIG: Record<
     activeBtnClass:
       'bg-sky-600 text-white border-sky-600 shadow-2xs',
   },
+  FOR_SALE: {
+    label: 'À vendre',
+    badgeClass:
+      'bg-purple-100 text-purple-900 border-purple-300 dark:bg-purple-950/80 dark:text-purple-300 dark:border-purple-800',
+    borderClass: 'border-purple-500/40',
+    activeBtnClass:
+      'bg-purple-600 text-white border-purple-600 shadow-2xs',
+  },
+  SOLD: {
+    label: 'Vendu',
+    badgeClass:
+      'bg-zinc-200 text-zinc-800 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700',
+    borderClass: 'border-zinc-400/50 dark:border-zinc-700',
+    activeBtnClass:
+      'bg-zinc-700 text-white border-zinc-700 dark:bg-zinc-200 dark:text-zinc-900 dark:border-zinc-200 shadow-2xs',
+  },
 };
 
 export const SetCard: React.FC<SetCardProps> = ({
@@ -62,10 +86,11 @@ export const SetCard: React.FC<SetCardProps> = ({
   onChangeStatus,
   onOpenContent,
   onOpenCompare,
+  onDuplicateForSale,
 }) => {
   const { sets: legoSet, categories: category, status } = item;
   const isOwned = status === 'OWNED';
-  const statusStyle = STATUS_CONFIG[status];
+  const statusStyle = STATUS_CONFIG[status] || STATUS_CONFIG.OWNED;
   const isGift = Boolean(item.is_gift);
 
   const missingList = item.missing_items || [];
@@ -85,6 +110,40 @@ export const SetCard: React.FC<SetCardProps> = ({
     legoSet.official_price !== null &&
     legoSet.official_price !== undefined &&
     !Number.isNaN(Number(legoSet.official_price));
+  const hasSalePrice =
+    item.sale_price !== null &&
+    item.sale_price !== undefined &&
+    !Number.isNaN(Number(item.sale_price));
+
+  const profitAmount =
+    status === 'SOLD' && hasSalePrice && !isGift
+      ? Number(item.sale_price) -
+        (hasPurchasePrice
+          ? Number(item.purchase_price)
+          : hasOfficialPrice
+          ? Number(legoSet.official_price)
+          : 0)
+      : null;
+
+  const handleMarkAsSold = () => {
+    const defaultVal =
+      hasSalePrice
+        ? String(item.sale_price)
+        : hasPurchasePrice
+        ? String(item.purchase_price)
+        : '';
+    const rawSale = window.prompt(
+      'Prix de vente (€) (sera soustrait du total dépensé pour inclure le bénéfice) :',
+      defaultVal
+    );
+    if (rawSale === null) return;
+    const normalized = rawSale.trim().replace(',', '.');
+    const parsedSale =
+      normalized !== '' && !Number.isNaN(Number(normalized))
+        ? Number(normalized)
+        : null;
+    onChangeStatus(item, 'SOLD', { salePrice: parsedSale });
+  };
 
   return (
     <article
@@ -169,7 +228,7 @@ export const SetCard: React.FC<SetCardProps> = ({
             )}
           </div>
 
-          {/* Prix : prix payé (avec icône cadeau si cadeau) + prix officiel */}
+          {/* Prix : prix payé (avec icône cadeau si cadeau) + prix officiel + prix vendu / bénéfice */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs pt-0.5">
             {hasPurchasePrice && (
               <span
@@ -208,19 +267,29 @@ export const SetCard: React.FC<SetCardProps> = ({
                 Prix off. : {Number(legoSet.official_price).toFixed(2)} €
               </span>
             )}
+            {status === 'SOLD' && hasSalePrice && (
+              <span className="inline-flex items-center gap-1 font-bold text-emerald-600 dark:text-emerald-400">
+                <span>Vendu : {Number(item.sale_price).toFixed(2)} €</span>
+                {profitAmount !== null && profitAmount !== 0 && (
+                  <span className="text-[11px]">
+                    ({profitAmount > 0 ? `+${profitAmount.toFixed(2)} €` : `${profitAmount.toFixed(2)} €`})
+                  </span>
+                )}
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Boutons de statut complets + barre Contenu / Comparer en bas */}
+        {/* Boutons de statut complets + doublon vente + barre Contenu / Comparer en bas */}
         <div
           onClick={(e) => e.stopPropagation()}
-          className="pt-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2.5"
+          className="pt-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2"
         >
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => onToggleOwned(item)}
-              className={`flex-1 min-w-[92px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+              className={`flex-1 min-w-[88px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
                 isOwned
                   ? STATUS_CONFIG.OWNED.activeBtnClass
                   : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-emerald-500'
@@ -233,7 +302,7 @@ export const SetCard: React.FC<SetCardProps> = ({
             <button
               type="button"
               onClick={() => onChangeStatus(item, 'WISHLIST')}
-              className={`flex-1 min-w-[92px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+              className={`flex-1 min-w-[88px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
                 status === 'WISHLIST'
                   ? STATUS_CONFIG.WISHLIST.activeBtnClass
                   : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-amber-500'
@@ -246,7 +315,7 @@ export const SetCard: React.FC<SetCardProps> = ({
             <button
               type="button"
               onClick={() => onChangeStatus(item, 'TO_BUY')}
-              className={`flex-1 min-w-[92px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+              className={`flex-1 min-w-[88px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
                 status === 'TO_BUY'
                   ? STATUS_CONFIG.TO_BUY.activeBtnClass
                   : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-sky-500'
@@ -255,6 +324,46 @@ export const SetCard: React.FC<SetCardProps> = ({
               <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
               <span>À acheter</span>
             </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onChangeStatus(item, 'FOR_SALE')}
+              className={`flex-1 min-w-[84px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                status === 'FOR_SALE'
+                  ? STATUS_CONFIG.FOR_SALE.activeBtnClass
+                  : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-purple-500'
+              }`}
+            >
+              <Tag className="w-3.5 h-3.5 shrink-0" />
+              <span>À vendre</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleMarkAsSold}
+              className={`flex-1 min-w-[84px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                status === 'SOLD'
+                  ? STATUS_CONFIG.SOLD.activeBtnClass
+                  : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 hover:border-zinc-500'
+              }`}
+            >
+              <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
+              <span>Vendu</span>
+            </button>
+
+            {onDuplicateForSale && status !== 'SOLD' && (
+              <button
+                type="button"
+                onClick={() => onDuplicateForSale(item)}
+                title="Garder cet exemplaire et créer un double À vendre"
+                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-purple-300 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-950/80 text-xs font-semibold transition-colors shrink-0"
+              >
+                <CopyPlus className="w-3.5 h-3.5 shrink-0" />
+                <span>+ Double</span>
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-1.5 pt-0.5">

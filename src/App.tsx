@@ -48,6 +48,7 @@ export function App() {
     refresh,
     toggleOwned,
     changeStatus,
+    duplicateForSale,
     removeItem,
     createCategory,
     updateCategory,
@@ -102,6 +103,8 @@ export function App() {
   const [hideOwned, setHideOwned] = useState(false);
   const [hideWishlist, setHideWishlist] = useState(false);
   const [hideToBuy, setHideToBuy] = useState(false);
+  const [hideForSale, setHideForSale] = useState(false);
+  const [hideSold, setHideSold] = useState(false);
   const [hideRetired, setHideRetired] = useState(false);
   const [retiredFilter, setRetiredFilter] = useState<'ALL' | 'ACTIVE' | 'RETIRED'>('ALL');
   const [sortBy, setSortBy] = useState<string>('created_desc');
@@ -112,6 +115,8 @@ export function App() {
     setHideOwned(false);
     setHideWishlist(false);
     setHideToBuy(false);
+    setHideForSale(false);
+    setHideSold(false);
     setHideRetired(false);
     setRetiredFilter('ALL');
     setSortBy('created_desc');
@@ -121,13 +126,16 @@ export function App() {
     return items
       .filter((item) => {
         if (selectedCategoryId !== 'ALL' && item.category_id !== selectedCategoryId) return false;
-        if (statusFilter === 'MISSING' && item.status === 'OWNED') return false;
+        if (statusFilter === 'MISSING' && (item.status === 'OWNED' || item.status === 'SOLD'))
+          return false;
         if (statusFilter !== 'ALL' && statusFilter !== 'MISSING' && item.status !== statusFilter)
           return false;
 
         if (hideOwned && item.status === 'OWNED') return false;
         if (hideWishlist && item.status === 'WISHLIST') return false;
         if (hideToBuy && item.status === 'TO_BUY') return false;
+        if (hideForSale && item.status === 'FOR_SALE') return false;
+        if (hideSold && item.status === 'SOLD') return false;
         if (hideRetired && item.sets.retired) return false;
 
         if (retiredFilter === 'RETIRED' && !item.sets.retired) return false;
@@ -177,6 +185,8 @@ export function App() {
     hideOwned,
     hideWishlist,
     hideToBuy,
+    hideForSale,
+    hideSold,
     hideRetired,
     retiredFilter,
     searchTerm,
@@ -320,12 +330,12 @@ export function App() {
             Bienvenue dans BRICKbyBRICK
           </h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1.5 max-w-2xl">
-            Suivez vos sets possédés, vos envies, vos budgets et vos catégories personnalisées.
+            Suivez vos sets possédés, vos doublons en vente, vos envies, vos budgets et vos catégories personnalisées.
           </p>
         </section>
 
         {/* Statistiques principales */}
-        <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 sm:gap-4">
+        <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-3 sm:gap-3.5">
           {[
             {
               label: 'Sets possédés',
@@ -333,7 +343,17 @@ export function App() {
               accent: 'text-emerald-600 dark:text-emerald-400',
             },
             {
-              label: 'Sets souhaités',
+              label: 'À vendre',
+              value: stats.forSaleCount,
+              accent: 'text-purple-600 dark:text-purple-400',
+            },
+            {
+              label: 'Vendus',
+              value: stats.soldCount,
+              accent: 'text-zinc-700 dark:text-zinc-300',
+            },
+            {
+              label: 'Souhaités',
               value: stats.wishlistCount,
               accent: 'text-amber-600 dark:text-amber-400',
             },
@@ -344,7 +364,7 @@ export function App() {
             },
             { label: 'Catégories', value: stats.categoriesCount, accent: 'text-[#FE5000]' },
             {
-              label: 'Pièces possédées',
+              label: 'Pièces',
               value: stats.totalPieces.toLocaleString('fr-FR'),
               accent: 'text-zinc-900 dark:text-white',
             },
@@ -361,10 +381,12 @@ export function App() {
           ].map((stat) => (
             <div
               key={stat.label}
-              className="bg-white dark:bg-zinc-900 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-2xs"
+              className="bg-white dark:bg-zinc-900 p-3.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-2xs"
             >
-              <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{stat.label}</p>
-              <p className={`text-xl font-extrabold mt-1.5 ${stat.accent}`}>{stat.value}</p>
+              <p className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400 truncate">
+                {stat.label}
+              </p>
+              <p className={`text-lg sm:text-xl font-extrabold mt-1 ${stat.accent}`}>{stat.value}</p>
             </div>
           ))}
         </section>
@@ -433,12 +455,13 @@ export function App() {
                     </span>
                     <LayoutGrid className="w-4 h-4 opacity-85 shrink-0" />
                   </div>
-                  <p className="text-xs opacity-90 mt-3">{items.length} sets au total</p>
+                  <p className="text-xs opacity-90 mt-3">{items.length} exemplaires au total</p>
                 </button>
 
                 {categories.map((cat) => {
                   const catItems = items.filter((i) => i.category_id === cat.id);
                   const owned = catItems.filter((i) => i.status === 'OWNED').length;
+                  const forSale = catItems.filter((i) => i.status === 'FOR_SALE').length;
                   const wish = catItems.filter((i) => i.status === 'WISHLIST').length;
                   const buy = catItems.filter((i) => i.status === 'TO_BUY').length;
                   const isSelected = selectedCategoryId === cat.id;
@@ -515,6 +538,10 @@ export function App() {
                             {owned} pos.
                           </span>
                           <span>·</span>
+                          <span className="text-purple-600 dark:text-purple-400 font-semibold">
+                            {forSale} vente
+                          </span>
+                          <span>·</span>
                           <span className="text-amber-600 dark:text-amber-400">{wish} souh.</span>
                           <span>·</span>
                           <span className="text-sky-600 dark:text-sky-400">{buy} ach.</span>
@@ -547,6 +574,8 @@ export function App() {
                 >
                   <option value="ALL">Tous les statuts</option>
                   <option value="OWNED">Possédés uniquement</option>
+                  <option value="FOR_SALE">À vendre uniquement</option>
+                  <option value="SOLD">Vendus uniquement</option>
                   <option value="WISHLIST">Souhaités uniquement</option>
                   <option value="TO_BUY">À acheter uniquement</option>
                   <option value="MISSING">Sets manquants (non possédés)</option>
@@ -587,6 +616,24 @@ export function App() {
                       className="rounded text-[#FE5000]"
                     />
                     <span>Masquer possédés</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={hideForSale}
+                      onChange={(e) => setHideForSale(e.target.checked)}
+                      className="rounded text-[#FE5000]"
+                    />
+                    <span>Masquer à vendre</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={hideSold}
+                      onChange={(e) => setHideSold(e.target.checked)}
+                      className="rounded text-[#FE5000]"
+                    />
+                    <span>Masquer vendus</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -637,7 +684,6 @@ export function App() {
                   className="relative bg-white dark:bg-zinc-900 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    {/* Gauche : Image + Droite : Pastille + Nom */}
                     <div className="flex items-center gap-3.5 min-w-0">
                       {activeCategory.image_url && (
                         <div className="w-28 sm:w-[220px] aspect-[250/107] rounded-xl bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 overflow-hidden shrink-0">
@@ -670,7 +716,6 @@ export function App() {
                       </div>
                     </div>
 
-                    {/* Droite de la ligne / image : flèche vers le bas pour changer de catégorie */}
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
@@ -700,7 +745,6 @@ export function App() {
                     </div>
                   </div>
 
-                  {/* Menu déroulant pour changer de catégorie directement */}
                   {isCatDropdownOpen && (
                     <div className="mt-3 pt-3 border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                       <button
@@ -793,6 +837,7 @@ export function App() {
                       onSelectSet={setActiveItem}
                       onToggleOwned={toggleOwned}
                       onChangeStatus={changeStatus}
+                      onDuplicateForSale={duplicateForSale}
                       onOpenContent={setContentItem}
                       onOpenCompare={setCompareItem}
                     />

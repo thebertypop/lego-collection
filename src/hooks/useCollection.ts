@@ -2,36 +2,67 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Category, SetStatus, UserCollectionItem } from '../types/database';
 
+export interface CollectionStats {
+  ownedCount: number;
+  wishlistCount: number;
+  toBuyCount: number;
+  forSaleCount: number;
+  soldCount: number;
+  categoriesCount: number;
+  totalPieces: number;
+  totalSpent: number;
+  officialValue: number;
+  soldRecoveredAmount: number;
+  soldCostDeducted: number;
+}
+
+interface ChangeStatusOptions {
+  salePrice?: number | null;
+}
+
+function resolveItemCost(item: UserCollectionItem): number {
+  if (item.is_gift) return 0;
+  const raw = item.purchase_price ?? item.sets.official_price ?? 0;
+  const num = Number(raw);
+  return Number.isNaN(num) ? 0 : Math.max(0, num);
+}
+
 export function useCollection(userId: string | undefined) {
   const [items, setItems] = useState<UserCollectionItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchAll = useCallback(async () => {
-    if (!userId) return;
+  const refresh = useCallback(async () => {
+    if (!userId) {
+      setItems([]);
+      setCategories([]);
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     try {
-      const [catRes, colRes] = await Promise.all([
-        supabase
-          .from('categories')
-          .select('*')
-          .eq('user_id', userId)
-          .order('sort_order', { ascending: true }),
-        supabase
-          .from('user_collection')
-          .select('*, sets(*), categories(*)')
-          .eq('user_id', userId)
-          .order('created_at', { ascending: false }),
-      ]);
+      const [{ data: catData, error: catErr }, { data: colData, error: colErr }] =
+        await Promise.all([
+          supabase
+            .from('categories')
+            .select('*')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: true }),
+          supabase
+            .from('user_collection')
+            .select('*, sets(*), categories(*)')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false }),
+        ]);
 
-      if (catRes.error) throw catRes.error;
-      if (colRes.error) throw colRes.error;
+      if (catErr) throw catErr;
+      if (colErr) throw colErr;
 
-      setCategories(catRes.data || []);
-      setItems((colRes.data as unknown as UserCollectionItem[]) || []);
+      setCategories((catData || []) as Category[]);
+      setItems((colData || []) as UserCollectionItem[]);
     } catch (err: any) {
       setError(err.message || 'Erreur lors du chargement de la collection.');
     } finally {
@@ -40,156 +71,265 @@ export function useCollection(userId: string | undefined) {
   }, [userId]);
 
   useEffect(() => {
-    fetchAll();
-  }, [fetchAll]);
+    void refresh();
+  }, [refresh]);
 
-  // Case à cocher "Possédé" avec mémorisation du statut précédent
-  const toggleOwned = async (item: UserCollectionItem) => {
-    const isCurrentlyOwned = item.status === 'OWNED';
-    const nextStatus: SetStatus = isCurrentlyOwned
-      ? item.previous_status && item.previous_status !== 'OWNED'
-        ? item.previous_status
-        : 'WISHLIST'
-      : 'OWNED';
-    const nextPrevious: SetStatus | null = isCurrentlyOwned ? null : item.status;
+  const toggleOwned = useCallback(
+    async (item: UserCollectionItem) => {
+      const nextStatus: SetStatus = item.status === 'OWNED' ? 'WISHLIST' : 'OWNED';
+      const { error: err } = await supabase
+        .from('user_collection')
+        .update({
+          status: nextStatus,
+          sold_at: null,
+        })
+        .eq('id', item.id);
 
-    // Mise à jour optimiste immédiate
-    setItems((prev) =>
-      prev.map((i) =>
-        i.id === item.id ? { ...i, status: nextStatus, previous_status: nextPrevious } : i
-      )
-    );
+      if (!err) {
+        setItems((prev) =>
+          prev.map((row) =>
+            row.id === item.id
+              ? { ...row, status: nextStatus, sold_at: null }
+              : row
+          )
+        );
+      }
+    },
+    []
+  );
 
-    const { error: updError } = await supabase
-      .from('user_collection')
-      .update({
+  const changeStatus = useCallback(
+    async (
+      item: UserCollectionItem,
+      nextStatus: SetStatus,
+      options?: ChangeStatusOptions
+    ) => {
+      const updates: Record<string, any> = {
         status: nextStatus,
-        previous_status: nextPrevious,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', item.id);
+      };
 
-    if (updError) {
-      await fetchAll(); // Rollback en cas d'erreur réseau
+      if (nextStatus === 'SOLD') {
+        updates.sold_at = new Date().toISOString();
+        if (options?.salePrice !== undefined) {
+          updates.sale_price = options.salePrice;
+        }
+      } else {
+        updates.sold_at = null;
+      }
+
+      const { error: err } = await supabase
+        .from('user_collection')
+        .update(updates)
+        .eq('id', item.id);
+
+      if (!err) {
+        setItems((prev) =>
+          prev.map((row) =>
+            row.id === item.id
+              ? {
+                  ...row,
+                  status: nextStatus,
+                  sold_at: updates.sold_at,
+                  sale_price:
+                    updates.sale_price !== undefined
+                      ? updates.sale_price
+                      : row.sale_price,
+                }
+              : row
+          )
+        );
+      }
+    },
+    []
+  );
+
+  const duplicateForSale = useCallback(
+    async (
+      sourceItem: UserCollectionItem,
+      options?: { purchasePrice?: number | null; isGift?: boolean; notes?: string | null }
+    ) => {
+      if (!userId) return;
+      const { data: inserted, error: err } = await supabase
+        .from('user_collection')
+        .insert({
+          user_id: userId,
+          set_id: sourceItem.set_id,
+          category_id: sourceItem.category_id,
+          status: 'FOR_SALE',
+          condition: sourceItem.condition ?? 'NEW_SEALED',
+          purchase_price:
+            options?.purchasePrice !== undefined
+              ? options.purchasePrice
+              : sourceItem.purchase_price,
+          purchase_date: sourceItem.purchase_date,
+          is_gift: options?.isGift !== undefined ? options.isGift : sourceItem.is_gift,
+          notes:
+            options?.notes !== undefined
+              ? options.notes
+              : sourceItem.notes
+              ? `${sourceItem.notes} (Exemplaire en vente)`
+              : 'Exemplaire en vente (doublon)',
+          missing_items: sourceItem.missing_items ?? null,
+        })
+        .select('*, sets(*), categories(*)')
+        .single();
+
+      if (!err && inserted) {
+        setItems((prev) => [inserted as UserCollectionItem, ...prev]);
+      }
+    },
+    [userId]
+  );
+
+  const removeItem = useCallback(async (itemId: string) => {
+    const { error: err } = await supabase
+      .from('user_collection')
+      .delete()
+      .eq('id', itemId);
+
+    if (!err) {
+      setItems((prev) => prev.filter((row) => row.id !== itemId));
     }
-  };
+  }, []);
 
-  // Changement direct entre OWNED / WISHLIST / TO_BUY
-  const changeStatus = async (item: UserCollectionItem, newStatus: SetStatus) => {
-    const prevStatus = item.status !== newStatus ? item.status : item.previous_status;
+  const createCategory = useCallback(
+    async (payload: {
+      name: string;
+      description?: string;
+      color?: string;
+      image_url?: string;
+    }) => {
+      if (!userId) return;
+      const { data, error: err } = await supabase
+        .from('categories')
+        .insert({
+          user_id: userId,
+          name: payload.name.trim(),
+          description: payload.description?.trim() || null,
+          color: payload.color || '#FE5000',
+          image_url: payload.image_url?.trim() || null,
+        })
+        .select()
+        .single();
 
-    setItems((prev) =>
-      prev.map((i) =>
-        i.id === item.id ? { ...i, status: newStatus, previous_status: prevStatus } : i
-      )
-    );
+      if (!err && data) {
+        setCategories((prev) => [...prev, data as Category]);
+      }
+    },
+    [userId]
+  );
 
-    const { error: updError } = await supabase
-      .from('user_collection')
-      .update({
-        status: newStatus,
-        previous_status: prevStatus,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', item.id);
+  const updateCategory = useCallback(
+    async (
+      id: string,
+      payload: {
+        name: string;
+        description?: string;
+        color?: string;
+        image_url?: string;
+      }
+    ) => {
+      const { data, error: err } = await supabase
+        .from('categories')
+        .update({
+          name: payload.name.trim(),
+          description: payload.description?.trim() || null,
+          color: payload.color || '#FE5000',
+          image_url: payload.image_url?.trim() || null,
+        })
+        .eq('id', id)
+        .select()
+        .single();
 
-    if (updError) await fetchAll();
-  };
+      if (!err && data) {
+        setCategories((prev) =>
+          prev.map((c) => (c.id === id ? (data as Category) : c))
+        );
+      }
+    },
+    []
+  );
 
-  // Suppression d'un set de la collection
-  const removeItem = async (itemId: string) => {
-    setItems((prev) => prev.filter((i) => i.id !== itemId));
-    await supabase.from('user_collection').delete().eq('id', itemId);
-  };
+  const deleteCategory = useCallback(
+    async (catId: string, fallbackCategoryId: string | null) => {
+      await supabase
+        .from('user_collection')
+        .update({ category_id: fallbackCategoryId })
+        .eq('category_id', catId);
 
-  // Création / modification / suppression de catégorie
-  const createCategory = async (payload: {
-    name: string;
-    color: string;
-    description?: string;
-    image_url?: string;
-  }) => {
-    if (!userId) return;
-    const { error: insError } = await supabase.from('categories').insert({
-      user_id: userId,
-      name: payload.name.trim(),
-      color: payload.color,
-      description: payload.description?.trim() || null,
-      image_url: payload.image_url?.trim() || null,
-      sort_order: categories.length + 1,
-    });
-    if (insError) throw insError;
-    await fetchAll();
-  };
+      const { error: err } = await supabase
+        .from('categories')
+        .delete()
+        .eq('id', catId);
 
-  const deleteCategory = async (categoryId: string, targetCategoryId: string | null) => {
-    // Déplace les sets vers la catégorie cible (ou null si sans catégorie) avant de supprimer
-    await supabase
-      .from('user_collection')
-      .update({ category_id: targetCategoryId })
-      .eq('category_id', categoryId);
+      if (!err) {
+        setCategories((prev) => prev.filter((c) => c.id !== catId));
+        setItems((prev) =>
+          prev.map((row) =>
+            row.category_id === catId ? { ...row, category_id: fallbackCategoryId } : row
+          )
+        );
+      }
+    },
+    []
+  );
 
-    await supabase.from('categories').delete().eq('id', categoryId);
-    await fetchAll();
-  };
+  const stats = useMemo<CollectionStats>(() => {
+    let ownedCount = 0;
+    let wishlistCount = 0;
+    let toBuyCount = 0;
+    let forSaleCount = 0;
+    let soldCount = 0;
+    let totalPieces = 0;
+    let grossSpent = 0;
+    let soldCostDeducted = 0;
+    let soldRecoveredAmount = 0;
+    let officialValue = 0;
 
-  // Statistiques globales calculées en temps réel
-  const stats = useMemo(() => {
-    const owned = items.filter((i) => i.status === 'OWNED');
-    const wishlist = items.filter((i) => i.status === 'WISHLIST');
-    const toBuy = items.filter((i) => i.status === 'TO_BUY');
+    for (const row of items) {
+      const pieces = Number(row.sets?.pieces_count || 0);
+      const offPrice = Number(row.sets?.official_price || 0);
+      const itemCost = resolveItemCost(row);
 
-    const totalPieces = owned.reduce((acc, i) => acc + (i.sets?.pieces_count || 0), 0);
-    const totalSpent = items
-      .filter((item) => item.status === 'OWNED' && !item.is_gift)
-      .reduce((sum, item) => {
-        const price =
-          item.purchase_price !== null && item.purchase_price !== undefined
-          ? Number(item.purchase_price)
-          : 0;
-        return sum + (Number.isNaN(price) ? 0 : price);
-      }, 0);
-    const officialValue = owned.reduce(
-      (acc, i) => (i.sets?.official_price !== null ? acc + Number(i.sets.official_price) : acc),
-      0
-    );
-    const paidSetsCount = owned.filter((i) => i.purchase_price !== null).length;
+      if (row.status === 'OWNED') {
+        ownedCount += 1;
+        totalPieces += pieces;
+        grossSpent += itemCost;
+        officialValue += offPrice;
+      } else if (row.status === 'FOR_SALE') {
+        forSaleCount += 1;
+        totalPieces += pieces;
+        grossSpent += itemCost;
+        officialValue += offPrice;
+      } else if (row.status === 'SOLD') {
+        soldCount += 1;
+        soldCostDeducted += itemCost;
+        if (row.sale_price !== null && row.sale_price !== undefined) {
+          soldRecoveredAmount += Number(row.sale_price) || 0;
+        }
+      } else if (row.status === 'WISHLIST') {
+        wishlistCount += 1;
+      } else if (row.status === 'TO_BUY') {
+        toBuyCount += 1;
+      }
+    }
+
+    const totalSpent = Math.max(0, Number((grossSpent - soldCostDeducted).toFixed(2)));
 
     return {
-      ownedCount: owned.length,
-      wishlistCount: wishlist.length,
-      toBuyCount: toBuy.length,
+      ownedCount,
+      wishlistCount,
+      toBuyCount,
+      forSaleCount,
+      soldCount,
       categoriesCount: categories.length,
       totalPieces,
       totalSpent,
-      officialValue,
-      averagePrice: paidSetsCount > 0 ? totalSpent / paidSetsCount : 0,
+      officialValue: Number(officialValue.toFixed(2)),
+      soldRecoveredAmount: Number(soldRecoveredAmount.toFixed(2)),
+      soldCostDeducted: Number(soldCostDeducted.toFixed(2)),
     };
-  }, [items, categories]);
-
-  const updateCategory = async (
-    categoryId: string,
-    payload: {
-      name: string;
-      color: string;
-      description?: string;
-      image_url?: string;
-    }
-  ) => {
-    if (!userId) return;
-    const { error: updError } = await supabase
-      .from('categories')
-      .update({
-        name: payload.name.trim(),
-        color: payload.color,
-        description: payload.description?.trim() || null,
-        image_url: payload.image_url?.trim() || null,
-      })
-      .eq('id', categoryId)
-      .eq('user_id', userId);
-    if (updError) throw updError;
-    await fetchAll();
-  };
+  }, [items, categories.length]);
 
   return {
     items,
@@ -197,12 +337,13 @@ export function useCollection(userId: string | undefined) {
     loading,
     error,
     stats,
-    refresh: fetchAll,
+    refresh,
     toggleOwned,
     changeStatus,
+    duplicateForSale,
     removeItem,
     createCategory,
-    deleteCategory,
     updateCategory,
+    deleteCategory,
   };
 }
