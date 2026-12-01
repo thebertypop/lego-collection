@@ -153,22 +153,24 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </button>
         </div>
 
-        {/* PP ronde + puce "+" */}
+        {/* PP ronde bien ancrée en bas + puce "+" */}
         <div className="flex flex-col items-center gap-3">
           <div className="relative">
             <div
               style={{ backgroundColor: bgColorInput }}
-              className="relative w-24 h-24 rounded-full ring-2 ring-white/25 dark:ring-white/20 shadow-[inset_0_-12px_20px_rgba(0,0,0,0.35),0_8px_22px_rgba(0,0,0,0.4)] flex items-center justify-center overflow-hidden transition-colors"
+              className="relative w-24 h-24 rounded-full ring-2 ring-white/25 dark:ring-white/20 shadow-[inset_0_-12px_20px_rgba(0,0,0,0.35),0_8px_22px_rgba(0,0,0,0.4)] flex items-end justify-center overflow-hidden transition-colors"
             >
               {showMainAvatarImg ? (
                 <img
                   src={avatarUrlInput}
                   alt="Photo de profil"
                   onError={() => markImageFailed(avatarUrlInput)}
-                  className="w-full h-full object-contain p-1.5 drop-shadow-[0_4px_6px_rgba(0,0,0,0.35)]"
+                  className="w-full h-full object-contain object-bottom px-1 pt-2 pb-0 scale-120 translate-y-2 drop-shadow-[0_4px_6px_rgba(0,0,0,0.35)]"
                 />
               ) : (
-                <User className="w-10 h-10 text-white" />
+                <div className="w-full h-full flex items-center justify-center">
+                  <User className="w-10 h-10 text-white" />
+                </div>
               )}
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-black/35 to-transparent" />
             </div>
@@ -221,20 +223,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     onClick={() => handleSelectPreset(preset.src)}
                     style={{ backgroundColor: bgColorInput }}
                     title={preset.label}
-                    className={`relative w-20 h-20 rounded-full flex items-center justify-center overflow-hidden shadow-[inset_0_-10px_16px_rgba(0,0,0,0.32),0_4px_12px_rgba(0,0,0,0.28)] transition-all ${
+                    className={`relative w-20 h-20 rounded-full flex items-end justify-center overflow-hidden shadow-[inset_0_-10px_16px_rgba(0,0,0,0.32),0_4px_12px_rgba(0,0,0,0.28)] transition-all ${
                       isSelected
                         ? 'ring-2 ring-white ring-offset-2 ring-offset-zinc-50 dark:ring-offset-zinc-950 scale-105'
                         : 'ring-1 ring-white/20 opacity-90 hover:opacity-100 hover:scale-105'
                     }`}
                   >
                     {hasFailed ? (
-                      <span className="text-[11px] font-bold text-white">{preset.label}</span>
+                      <span className="w-full h-full flex items-center justify-center text-[11px] font-bold text-white">
+                        {preset.label}
+                      </span>
                     ) : (
                       <img
                         src={preset.src}
                         alt={preset.label}
                         onError={() => markImageFailed(preset.src)}
-                        className="w-full h-full object-contain p-1 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]"
+                        className="w-full h-full object-contain object-bottom px-1 pt-1.5 pb-0 scale-120 translate-y-2 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]"
                       />
                     )}
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-black/30 to-transparent" />
