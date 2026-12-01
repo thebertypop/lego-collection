@@ -42,6 +42,9 @@ const BG_COLOR_PRESETS = [
   '#06b6d4',
 ];
 
+const RAINBOW_WHEEL_BG =
+  'conic-gradient(from 0deg, #ff0000 0deg, #ff8800 50deg, #ffff00 90deg, #00ff00 135deg, #00ffff 185deg, #0055ff 235deg, #8800ff 280deg, #ff00aa 325deg, #ff0000 360deg)';
+
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   isOpen,
   email,
@@ -85,6 +88,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   if (!isOpen) return null;
 
   const { canChange, nextAllowedDate, daysRemaining } = getUsernameCooldownInfo(profile);
+  const isCustomColorActive = !BG_COLOR_PRESETS.some(
+    (hex) => hex.toLowerCase() === bgColorInput.toLowerCase()
+  );
 
   const handleSelectPreset = (src: string) => {
     setAvatarUrlInput(src);
@@ -264,19 +270,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
         {/* Choix de la couleur d'arrière-plan */}
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              <Palette className="w-3.5 h-3.5 text-[#FE5000]" />
-              Couleur de l'arrière-plan
-            </span>
-            <input
-              type="color"
-              value={bgColorInput}
-              onChange={(e) => setBgColorInput(e.target.value)}
-              aria-label="Couleur personnalisée de l'arrière-plan"
-              className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border border-zinc-300 dark:border-zinc-700 shadow-xs"
-            />
-          </div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <Palette className="w-3.5 h-3.5 text-[#FE5000]" />
+            Couleur de l'arrière-plan
+          </span>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
             {BG_COLOR_PRESETS.map((hex) => {
@@ -296,6 +293,25 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 />
               );
             })}
+
+            {/* Dernière pastille : roue arc-en-ciel sans centre blanc + sélecteur perso */}
+            <label
+              title="Couleur personnalisée"
+              aria-label="Couleur personnalisée"
+              style={{ backgroundImage: RAINBOW_WHEEL_BG }}
+              className={`relative w-7 h-7 rounded-full shadow-sm shadow-black/35 cursor-pointer overflow-hidden transition-all ${
+                isCustomColorActive
+                  ? 'ring-2 ring-white ring-offset-2 ring-offset-white dark:ring-offset-zinc-900 scale-110'
+                  : 'ring-1 ring-black/15 dark:ring-white/25 opacity-95 hover:opacity-100 hover:scale-105'
+              }`}
+            >
+              <input
+                type="color"
+                value={bgColorInput}
+                onChange={(e) => setBgColorInput(e.target.value)}
+                className="sr-only"
+              />
+            </label>
           </div>
         </div>
 
