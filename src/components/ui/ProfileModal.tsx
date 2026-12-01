@@ -20,152 +20,15 @@ interface ProfileModalProps {
   onUpdateProfile: (payload: UpdateProfilePayload) => Promise<{ error: Error | null }>;
 }
 
-const makeTransparentPngDataUrl = (
-  draw: (ctx: CanvasRenderingContext2D) => void
-): string => {
-  if (typeof document === 'undefined') return '';
-  const canvas = document.createElement('canvas');
-  canvas.width = 160;
-  canvas.height = 160;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
-  ctx.clearRect(0, 0, 160, 160);
-  draw(ctx);
-  return canvas.toDataURL('image/png');
-};
-
 const PRESET_AVATARS = [
-  {
-    id: 'brick-classic',
-    label: 'Brique 2x4',
-    src: makeTransparentPngDataUrl((ctx) => {
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.beginPath();
-      ctx.roundRect(24, 48, 112, 76, 14);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.78)';
-      [38, 66, 94, 122].forEach((x) => {
-        ctx.beginPath();
-        ctx.roundRect(x - 8, 34, 16, 16, 4);
-        ctx.fill();
-      });
-    }),
-  },
-  {
-    id: 'visor-hero',
-    label: 'Visière',
-    src: makeTransparentPngDataUrl((ctx) => {
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.beginPath();
-      ctx.roundRect(30, 34, 100, 92, 24);
-      ctx.fill();
-      ctx.fillStyle = '#18181b';
-      ctx.beginPath();
-      ctx.roundRect(42, 62, 76, 26, 10);
-      ctx.fill();
-    }),
-  },
-  {
-    id: 'star-badge',
-    label: 'Étoile',
-    src: makeTransparentPngDataUrl((ctx) => {
-      ctx.fillStyle = 'rgba(255,255,255,0.94)';
-      ctx.beginPath();
-      const cx = 80;
-      const cy = 82;
-      for (let i = 0; i < 10; i++) {
-        const r = i % 2 === 0 ? 48 : 22;
-        const angle = (i * Math.PI) / 5 - Math.PI / 2;
-        const x = cx + Math.cos(angle) * r;
-        const y = cy + Math.sin(angle) * r;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.fill();
-    }),
-  },
-  {
-    id: 'bolt-turbo',
-    label: 'Éclair',
-    src: makeTransparentPngDataUrl((ctx) => {
-      ctx.fillStyle = 'rgba(255,255,255,0.94)';
-      ctx.beginPath();
-      ctx.moveTo(92, 24);
-      ctx.lineTo(42, 88);
-      ctx.lineTo(76, 88);
-      ctx.lineTo(66, 136);
-      ctx.lineTo(118, 72);
-      ctx.lineTo(84, 72);
-      ctx.closePath();
-      ctx.fill();
-    }),
-  },
-  {
-    id: 'crown-king',
-    label: 'Couronne',
-    src: makeTransparentPngDataUrl((ctx) => {
-      ctx.fillStyle = 'rgba(255,255,255,0.94)';
-      ctx.beginPath();
-      ctx.moveTo(28, 114);
-      ctx.lineTo(24, 52);
-      ctx.lineTo(56, 82);
-      ctx.lineTo(80, 42);
-      ctx.lineTo(104, 82);
-      ctx.lineTo(136, 52);
-      ctx.lineTo(132, 114);
-      ctx.closePath();
-      ctx.fill();
-    }),
-  },
-  {
-    id: 'bot-visor',
-    label: 'Droid',
-    src: makeTransparentPngDataUrl((ctx) => {
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.beginPath();
-      ctx.roundRect(36, 40, 88, 80, 22);
-      ctx.fill();
-      ctx.fillStyle = '#18181b';
-      ctx.beginPath();
-      ctx.arc(62, 76, 10, 0, Math.PI * 2);
-      ctx.arc(98, 76, 10, 0, Math.PI * 2);
-      ctx.fill();
-    }),
-  },
-  {
-    id: 'shield-crest',
-    label: 'Blason',
-    src: makeTransparentPngDataUrl((ctx) => {
-      ctx.fillStyle = 'rgba(255,255,255,0.94)';
-      ctx.beginPath();
-      ctx.moveTo(80, 26);
-      ctx.lineTo(126, 44);
-      ctx.lineTo(118, 96);
-      ctx.quadraticCurveTo(80, 134, 80, 134);
-      ctx.quadraticCurveTo(80, 134, 42, 96);
-      ctx.lineTo(34, 44);
-      ctx.closePath();
-      ctx.fill();
-    }),
-  },
-  {
-    id: 'prism-hex',
-    label: 'Hexagone',
-    src: makeTransparentPngDataUrl((ctx) => {
-      ctx.fillStyle = 'rgba(255,255,255,0.94)';
-      ctx.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const angle = (i * Math.PI) / 3 - Math.PI / 6;
-        const x = 80 + Math.cos(angle) * 48;
-        const y = 80 + Math.sin(angle) * 48;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.fill();
-    }),
-  },
+  { id: 'pp-1', label: 'PP 1', src: '/avatars/pp-1.png' },
+  { id: 'pp-2', label: 'PP 2', src: '/avatars/pp-2.png' },
+  { id: 'pp-3', label: 'PP 3', src: '/avatars/pp-3.png' },
+  { id: 'pp-4', label: 'PP 4', src: '/avatars/pp-4.png' },
+  { id: 'pp-5', label: 'PP 5', src: '/avatars/pp-5.png' },
+  { id: 'pp-6', label: 'PP 6', src: '/avatars/pp-6.png' },
+  { id: 'pp-7', label: 'PP 7', src: '/avatars/pp-7.png' },
+  { id: 'pp-8', label: 'PP 8', src: '/avatars/pp-8.png' },
 ];
 
 const BG_COLOR_PRESETS = [
@@ -400,7 +263,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         )}
 
         {/* Choix de la couleur d'arrière-plan */}
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               <Palette className="w-3.5 h-3.5 text-[#FE5000]" />
@@ -411,11 +274,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               value={bgColorInput}
               onChange={(e) => setBgColorInput(e.target.value)}
               aria-label="Couleur personnalisée de l'arrière-plan"
-              className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-0"
+              className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border border-zinc-300 dark:border-zinc-700 shadow-xs"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
             {BG_COLOR_PRESETS.map((hex) => {
               const active = bgColorInput.toLowerCase() === hex.toLowerCase();
               return (
@@ -425,8 +288,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   onClick={() => setBgColorInput(hex)}
                   style={{ backgroundColor: hex }}
                   aria-label={`Couleur ${hex}`}
-                  className={`w-6 h-6 rounded-full transition-transform ${
-                    active ? 'ring-2 ring-offset-2 ring-[#FE5000] scale-110' : 'opacity-85 hover:opacity-100'
+                  className={`w-7 h-7 rounded-full shadow-sm shadow-black/35 transition-all ${
+                    active
+                      ? 'ring-2 ring-white ring-offset-2 ring-offset-white dark:ring-offset-zinc-900 scale-110'
+                      : 'ring-1 ring-black/15 dark:ring-white/25 opacity-90 hover:opacity-100 hover:scale-105'
                   }`}
                 />
               );
