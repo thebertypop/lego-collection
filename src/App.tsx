@@ -13,6 +13,7 @@ import {
   BarChart3,
   ChevronDown,
   Check,
+  User,
 } from 'lucide-react';
 import { useAuth } from './hooks/useAuth';
 import { useCollection } from './hooks/useCollection';
@@ -24,6 +25,7 @@ import { SetContentModal } from './components/sets/SetContentModal';
 import { SetPriceCompareModal } from './components/sets/SetPriceCompareModal';
 import { AddCategoryModal } from './components/ui/AddCategoryModal';
 import { ResetPasswordModal } from './components/ui/ResetPasswordModal';
+import { ProfileModal } from './components/ui/ProfileModal';
 import { BrandLogo } from './components/ui/BrandLogo';
 import { StatsSection } from './components/stats/StatsSection';
 import type { Category, SetStatus, UserCollectionItem } from './types/database';
@@ -33,9 +35,11 @@ const THEME_STORAGE_KEY = 'brickbybrick-theme';
 export function App() {
   const {
     user,
+    profile,
     loading: authLoading,
     isPasswordRecovery,
     clearPasswordRecovery,
+    updateUsername,
     signOut,
   } = useAuth();
 
@@ -93,6 +97,7 @@ export function App() {
 
   const [isAddSetOpen, setIsAddSetOpen] = useState(false);
   const [isCatModalOpen, setIsCatModalOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [activeItem, setActiveItem] = useState<UserCollectionItem | null>(null);
   const [contentItem, setContentItem] = useState<UserCollectionItem | null>(null);
@@ -259,12 +264,26 @@ export function App() {
                 BRICKbyBRICK
               </span>
               <span className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 truncate block">
+                {profile?.username ? `@${profile.username} · ` : ''}
                 {user.email}
               </span>
             </div>
           </button>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsProfileModalOpen(true)}
+              title="Mon profil et pseudo"
+              aria-label="Mon profil et pseudo"
+              className="inline-flex items-center justify-center gap-1.5 p-2.5 sm:px-3 sm:py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-[#FE5000] text-xs font-semibold text-zinc-800 dark:text-zinc-100 transition-colors"
+            >
+              <User className="w-4 h-4 text-[#FE5000]" />
+              <span className="hidden md:inline">
+                {profile?.username ? `@${profile.username}` : 'Profil'}
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={openCreateCategory}
@@ -891,6 +910,14 @@ export function App() {
         }}
         onCreate={createCategory}
         onUpdate={updateCategory}
+      />
+
+      <ProfileModal
+        isOpen={isProfileModalOpen}
+        email={user.email}
+        profile={profile}
+        onClose={() => setIsProfileModalOpen(false)}
+        onUpdateUsername={updateUsername}
       />
 
       <ResetPasswordModal

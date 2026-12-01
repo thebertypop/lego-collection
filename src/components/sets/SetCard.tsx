@@ -79,6 +79,14 @@ const STATUS_CONFIG: Record<
   },
 };
 
+const CONDITION_LABELS: Record<string, string> = {
+  NEW_SEALED: 'Neuf scellé',
+  NEW_OPENED: 'Neuf ouvert',
+  USED_COMPLETE: 'Occasion complet',
+  USED_INCOMPLETE: 'Occasion incomplet',
+  TO_VERIFY: 'À vérifier',
+};
+
 export const SetCard: React.FC<SetCardProps> = ({
   item,
   onSelectSet,
@@ -226,7 +234,7 @@ export const SetCard: React.FC<SetCardProps> = ({
             )}
           </div>
 
-          {/* Métadonnées */}
+          {/* Métadonnées : année + nombre de pièces + état du set à droite */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400 pt-1">
             {legoSet.year && (
               <span className="inline-flex items-center gap-1">
@@ -238,6 +246,11 @@ export const SetCard: React.FC<SetCardProps> = ({
               <span className="inline-flex items-center gap-1">
                 <Layers className="w-3.5 h-3.5 text-zinc-400" />
                 {legoSet.pieces_count.toLocaleString('fr-FR')} pcs
+              </span>
+            )}
+            {item.condition && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-semibold text-[11px]">
+                {CONDITION_LABELS[item.condition] || item.condition}
               </span>
             )}
           </div>

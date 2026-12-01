@@ -119,3 +119,11 @@ export interface SetPriceHistoryPoint {
   lowest_price_with_shipping: number;
   recorded_at: string;
 }
+
+export interface UserProfile {
+  id: string;
+  username: string;
+  username_changed_at: string;
+  created_at: string;
+  updated_at: string;
+}
