@@ -7,10 +7,10 @@ const USERNAME_COOLDOWN_DAYS = 30;
 const USERNAME_REGEX = /^[A-Za-z0-9._-]{3,24}$/;
 
 export function getUsernameCooldownInfo(profile: UserProfile | null) {
-  if (!profile) {
+  if (!profile || !profile.username_changed_at) {
     return { canChange: true, nextAllowedDate: null as Date | null, daysRemaining: 0 };
   }
-  const baseDate = new Date(profile.username_changed_at || profile.created_at);
+  const baseDate = new Date(profile.username_changed_at);
   const nextAllowedDate = new Date(
     baseDate.getTime() + USERNAME_COOLDOWN_DAYS * 24 * 60 * 60 * 1000
   );
@@ -67,7 +67,7 @@ export function useAuth() {
               ? fallbackUsername
               : `brick_${currentUser.id.slice(0, 6)}`,
           avatar_bg_color: '#FE5000',
-          username_changed_at: currentUser.created_at || new Date().toISOString(),
+          username_changed_at: null,
         },
         { onConflict: 'id', ignoreDuplicates: true }
       )
